@@ -18,3 +18,7 @@ npm ci
 npm run build
 npm run preview -- --host 127.0.0.1
 ```
+
+## Python
+
+- [gastos-csv/](gastos-csv/) suma gastos ficticios por categoría. Incluye la versión que sólo acepta el punto decimal, la corrección y las pruebas.
