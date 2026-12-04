@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ejemplo de ElSoftwareLibre para apuntar gastos de casa y sumarlos por mes en el navegador.">
+  <title>Gastos de casa · ElSoftwareLibre</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172622;
+      --muted: #4d645c;
+      --line: #cfdcd5;
+      --paper: #fff;
+      --green: #14624d;
+      --green-light: #e4f2eb;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: #f4f7f5; }
+    main { max-width: 860px; margin: auto; padding: 2rem 1rem 3rem; }
+    header { margin-bottom: 1.25rem; }
+    .brand { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+    .brand a, a { color: var(--green); }
+    h1 { margin: .6rem 0 .25rem; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; }
+    h2 { margin: 0; font-size: 1.25rem; }
+    p { margin: .35rem 0; }
+    .help, .brand { color: var(--muted); font-size: .9rem; }
+    section { padding: 1.25rem; border: 1px solid var(--line); background: var(--paper); border-radius: .85rem; margin-top: 1rem; }
+    form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-top: .75rem; align-items: start; }
+    label { display: block; font-size: .9rem; font-weight: 650; }
+    input, select, button { font: inherit; }
+    input, select { display: block; width: 100%; margin-top: .3rem; padding: .55rem; background: var(--paper); color: var(--ink); border: 1px solid #879e95; border-radius: .4rem; }
+    button { cursor: pointer; border: 1px solid var(--line); border-radius: .4rem; background: var(--paper); color: var(--ink); padding: .5rem .85rem; }
+    button.primary { background: var(--green); color: white; border-color: var(--green); font-weight: 650; justify-self: start; }
+    :focus-visible { outline: 3px solid #b45c14; outline-offset: 3px; }
+    form .message { grid-column: span 3; align-self: center; }
+    .message { margin: 0; color: #983019; }
+    .summary { display: flex; gap: 1rem; justify-content: space-between; align-items: end; padding-bottom: 1rem; }
+    .total { background: var(--green-light); border-radius: .65rem; padding: .55rem .9rem; text-align: right; }
+    .total span { display: block; font-size: .85rem; color: var(--muted); }
+    output { font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+    #gastos { margin: 0; padding: 0; list-style: none; }
+    #gastos li { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: .75rem; align-items: center; padding: .65rem 0; border-top: 1px solid var(--line); }
+    .description { display: block; overflow-wrap: anywhere; }
+    .amount { font-variant-numeric: tabular-nums; }
+    .remove { font-size: .85rem; padding: .35rem .55rem; }
+    .backup { display: flex; gap: .65rem; flex-wrap: wrap; margin-top: .65rem; }
+    #backup-file { display: none; }
+    @media (max-width: 650px) {
+      main { padding-top: 1.1rem; }
+      form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      form .message { grid-column: 1 / -1; }
+    }
+    @media (max-width: 370px) {
+      section { padding: .85rem; }
+      form { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <a href="https://elsoftwarelibre.com/">elsoftwarelibre.com</a>
+        <a id="download" href="./index.html" download="gastos-casa.html" hidden>Descargar el programa</a>
+      </div>
+      <h1>Gastos de casa</h1>
+      <p>Apunta lo que gastas y consulta el total de cada mes.</p>
+    </header>
+
+    <noscript><p>Activa JavaScript para añadir y consultar gastos.</p></noscript>
+    <p id="storage-warning" class="message" role="status"></p>
+
+    <section aria-labelledby="add-title">
+      <h2 id="add-title">Añadir un gasto</h2>
+      <form id="form">
+        <label>Fecha <input id="date" type="date" required></label>
+        <label>Concepto <input id="description" maxlength="80" placeholder="Compra semanal" required></label>
+        <label>Importe (€) <input id="amount" type="text" inputmode="decimal" maxlength="10" placeholder="12,50" required></label>
+        <label>Categoría
+          <select id="category">
+            <option>Alimentación</option>
+            <option>Vivienda</option>
+            <option>Transporte</option>
+            <option>Ocio</option>
+            <option>Otros</option>
+          </select>
+        </label>
+        <button class="primary" type="submit">Guardar gasto</button>
+        <p id="form-message" class="message" role="alert"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="month-title">
+      <div class="summary">
+        <div>
+          <h2 id="month-title">Gastos del mes</h2>
+          <label for="month">Mes</label>
+          <select id="month"></select>
+        </div>
+        <div class="total">
+          <span>Total del mes</span>
+          <output id="total" aria-live="polite"></output>
+        </div>
+      </div>
+      <p id="empty" class="help">No hay gastos para este mes.</p>
+      <ul id="gastos"></ul>
+    </section>
+
+    <section aria-labelledby="backup-title">
+      <h2 id="backup-title">Copia de los gastos</h2>
+      <p class="help">Guarda una copia en un archivo. Restaurarla en este navegador sustituye los gastos actuales.</p>
+      <div class="backup">
+        <button type="button" id="export">Descargar copia</button>
+        <button type="button" id="restore">Restaurar copia</button>
+        <input id="backup-file" type="file" accept=".json,application/json" aria-label="Archivo de copia de gastos">
+      </div>
+      <p id="backup-message" class="message" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const storageKey = "elsoftwarelibre.gastos-casa.v1";
+    const byId = (id) => document.getElementById(id);
+    const category = byId("category");
+    const categories = Array.from(category.options, (option) => option.value);
+    const month = byId("month");
+    const euro = new Intl.NumberFormat("es-ES", {style: "currency", currency: "EUR"});
+    const monthName = new Intl.DateTimeFormat("es-ES", {month: "long", year: "numeric"});
+    const localDate = new Date();
+    const today = [
+      localDate.getFullYear(),
+      String(localDate.getMonth() + 1).padStart(2, "0"),
+      String(localDate.getDate()).padStart(2, "0")
+    ].join("-");
+    const currentMonth = today.slice(0, 7);
+    let persistent = true;
+    let expenses = [];
+
+    function centsFrom(text) {
+      const match = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(text.trim());
+      return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0")) : 0;
+    }
+
+    function validDate(date) {
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+      const parsed = new Date(date + "T00:00:00Z");
+      return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
+    }
+
+    function validExpenses(value) {
+      return Array.isArray(value) && value.length <= 10000 && value.every((expense) => (
+        expense && validDate(expense.date) && typeof expense.description === "string" &&
+        expense.description.trim().length > 0 && expense.description.length <= 80 &&
+        Number.isSafeInteger(expense.cents) && expense.cents > 0 && expense.cents <= 999999999 &&
+        categories.includes(expense.category)
+      ));
+    }
+
+    function warnStorage() {
+      persistent = false;
+      byId("storage-warning").textContent =
+        "El navegador no ha podido guardar los gastos. Descarga una copia antes de cerrar.";
+    }
+
+    function save() {
+      if (!persistent) return;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(expenses));
+      } catch {
+        warnStorage();
+      }
+    }
+
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null) {
+        const data = JSON.parse(saved);
+        if (!validExpenses(data)) throw new Error("Formato de gastos inválido");
+        expenses = data;
+      }
+    } catch {
+      warnStorage();
+    }
+
+    function render(selected) {
+      const months = new Set([selected, currentMonth, ...expenses.map((expense) => expense.date.slice(0, 7))]);
+      month.replaceChildren();
+      for (const value of [...months].sort().reverse()) {
+        const label = monthName.format(new Date(value + "-15T12:00:00"));
+        month.add(new Option(label, value));
+      }
+      month.value = selected;
+      const list = byId("gastos");
+      list.replaceChildren();
+      const indexed = expenses.map((expense, index) => ({expense, index}));
+      const visible = indexed.filter(({expense}) => expense.date.startsWith(selected + "-"))
+        .sort((a, b) => b.expense.date.localeCompare(a.expense.date) || b.index - a.index);
+      byId("empty").hidden = visible.length > 0;
+      byId("total").textContent = euro.format(
+        visible.reduce((total, {expense}) => total + expense.cents, 0) / 100
+      );
+      for (const {expense, index} of visible) {
+        const item = document.createElement("li");
+        const detail = document.createElement("div");
+        const name = document.createElement("strong");
+        name.className = "description";
+        name.textContent = expense.description;
+        const date = document.createElement("span");
+        date.className = "help";
+        date.textContent = expense.date.split("-").reverse().join("/") + " · " + expense.category;
+        detail.append(name, date);
+        const amount = document.createElement("span");
+        amount.className = "amount";
+        amount.textContent = euro.format(expense.cents / 100);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove";
+        remove.textContent = "Borrar";
+        remove.setAttribute("aria-label", "Borrar " + expense.description);
+        remove.addEventListener("click", () => {
+          if (!window.confirm("¿Borrar «" + expense.description + "»?")) return;
+          expenses.splice(index, 1);
+          save();
+          render(selected);
+          byId("month").focus();
+        });
+        item.append(detail, amount, remove);
+        list.append(item);
+      }
+    }
+
+    byId("date").value = today;
+    byId("download").hidden = location.protocol === "file:";
+    month.addEventListener("change", () => render(month.value));
+    byId("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const message = byId("form-message");
+      const date = byId("date").value;
+      const description = byId("description").value.trim();
+      const cents = centsFrom(byId("amount").value);
+      if (!validDate(date) || !description || !cents) {
+        message.textContent = "Escribe un concepto y un importe positivo, por ejemplo 12,50.";
+        (description ? byId("amount") : byId("description")).focus();
+        return;
+      }
+      if (expenses.length >= 10000) {
+        message.textContent = "La lista ha llegado a 10.000 gastos. Haz una copia.";
+        return;
+      }
+      message.textContent = "";
+      expenses.push({date, description, cents, category: category.value});
+      save();
+      render(date.slice(0, 7));
+      byId("description").value = "";
+      byId("amount").value = "";
+      byId("description").focus();
+    });
+
+    byId("export").addEventListener("click", () => {
+      const text = JSON.stringify({version: 1, gastos: expenses}, null, 2);
+      const url = URL.createObjectURL(new Blob([text], {type: "application/json"}));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "copia-gastos-" + today + ".json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    const backupFile = byId("backup-file");
+    byId("restore").addEventListener("click", () => backupFile.click());
+    backupFile.addEventListener("change", async () => {
+      const file = backupFile.files[0];
+      if (!file) return;
+      const message = byId("backup-message");
+      message.textContent = "";
+      try {
+        if (file.size > 5_000_000) throw new Error("Copia demasiado grande");
+        const data = JSON.parse(await file.text());
+        if (data?.version !== 1 || !validExpenses(data.gastos)) throw new Error("Copia inválida");
+        if (expenses.length && !window.confirm("¿Sustituir todos los gastos por los de esta copia?")) return;
+        expenses = data.gastos;
+        save();
+        render(month.value);
+        message.textContent = persistent
+          ? "Copia restaurada."
+          : "Copia abierta. El navegador no puede guardar los cambios.";
+      } catch {
+        message.textContent = "No se pudo leer la copia. Tus gastos actuales siguen intactos.";
+      } finally {
+        backupFile.value = "";
+      }
+    });
+
+    render(currentMonth);
+  </script>
+</body>
+</html>

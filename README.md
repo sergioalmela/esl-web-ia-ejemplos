@@ -22,3 +22,8 @@ npm run preview -- --host 127.0.0.1
 ## Python
 
 - [gastos-csv/](gastos-csv/) suma gastos ficticios por categoría. Incluye la versión que sólo acepta el punto decimal, la corrección y las pruebas.
+
+## Gastos de casa
+
+- [Probar el programa o descargar el HTML](https://sergioalmela.github.io/esl-web-ia-ejemplos/gastos-casa/). Es un único archivo que se abre en el navegador.
+- [Código fuente](docs/gastos-casa/index.html). Las anotaciones se guardan en el almacenamiento del navegador. La copia JSON guarda todos los meses y se puede restaurar en otra copia del programa.
