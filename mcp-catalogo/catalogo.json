@@ -1,0 +1,4 @@
+[
+  {"titulo": "Linux en casa", "disponible": true},
+  {"titulo": "Cuaderno de Python", "disponible": false}
+]

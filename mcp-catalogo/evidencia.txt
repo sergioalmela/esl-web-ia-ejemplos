@@ -1,0 +1,9 @@
+Codex CLI 0.174.0 · consultar_libro
+{"encontrado": true, "titulo": "Linux en casa", "disponible": true}
+{"encontrado": true, "titulo": "Linux en casa", "disponible": false}
+{"encontrado": false, "titulo": "Astronomía de bolsillo", "disponible": null}
+
+Claude Code 2.1.340 · consultar_libro
+{"encontrado": true, "titulo": "Linux en casa", "disponible": true}
+{"encontrado": true, "titulo": "Linux en casa", "disponible": false}
+{"encontrado": false, "titulo": "Astronomía de bolsillo", "disponible": null}
