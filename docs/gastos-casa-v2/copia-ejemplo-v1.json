@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "gastos": [
+    {"date":"2027-01-03","description":"Compra semanal","cents":2575,"category":"Alimentación"},
+    {"date":"2027-01-05","description":"Autobús","cents":300,"category":"Transporte"},
+    {"date":"2027-01-08","description":"Fruta y verdura","cents":1200,"category":"Alimentación"},
+    {"date":"2027-02-02","description":"Autobús","cents":400,"category":"Transporte"}
+  ]
+}
